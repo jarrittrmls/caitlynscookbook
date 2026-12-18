@@ -1,0 +1,89 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../features/auth/ui/sign_in_screen.dart';
+import '../features/people/ui/people_screen.dart';
+import '../features/plan/ui/plan_screen.dart';
+import '../features/recipes/ui/recipes_screen.dart';
+import '../features/shopping/ui/shopping_screen.dart';
+import 'firebase_providers.dart';
+import 'widgets/app_shell.dart';
+
+abstract final class Routes {
+  static const signIn = '/sign-in';
+  static const plan = '/plan';
+  static const recipes = '/recipes';
+  static const shopping = '/shopping';
+  static const people = '/people';
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final auth = ref.watch(firebaseAuthProvider);
+  final refresh = _StreamListenable(auth.authStateChanges());
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: Routes.plan,
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final signedIn = auth.currentUser != null;
+      final onSignIn = state.matchedLocation == Routes.signIn;
+      if (!signedIn && !onSignIn) return Routes.signIn;
+      if (signedIn && onSignIn) return Routes.plan;
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: Routes.signIn,
+        builder: (context, state) => const SignInScreen(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.plan,
+              builder: (context, state) => const PlanScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.recipes,
+              builder: (context, state) => const RecipesScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.shopping,
+              builder: (context, state) => const ShoppingScreen(),
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.people,
+              builder: (context, state) => const PeopleScreen(),
+            ),
+          ]),
+        ],
+      ),
+    ],
+  );
+});
+
+/// Lets go_router re-run its redirect whenever the user signs in or out.
+class _StreamListenable extends ChangeNotifier {
+  _StreamListenable(Stream<Object?> stream) {
+    _sub = stream.listen((_) => notifyListeners());
+  }
+
+  late final StreamSubscription<Object?> _sub;
+
+  @override
+  void dispose() {
+    _sub.cancel();
+    super.dispose();
+  }
+}

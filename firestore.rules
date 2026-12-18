@@ -1,0 +1,125 @@
+rules_version = '2';
+
+// Caitlyn's Cookbook, schema v2 (household model).
+// Test with the emulator before deploying: `firebase emulators:start`.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function household(hid) {
+      return get(/databases/$(database)/documents/households/$(hid));
+    }
+
+    function isMember(hid) {
+      return signedIn() && request.auth.uid in household(hid).data.memberUids;
+    }
+
+    // ---- Personal ---------------------------------------------------------
+
+    match /users/{uid} {
+      allow read, write: if isSelf(uid);
+
+      match /friends/{friendUid} {
+        allow read, write: if isSelf(uid);
+      }
+
+      // A friend may drop a recipe into your inbox; only you read or remove it.
+      match /inbox/{shareId} {
+        allow read, update, delete: if isSelf(uid);
+        allow create: if signedIn()
+          && request.resource.data.fromUid == request.auth.uid
+          && get(/databases/$(database)/documents/users/$(uid)/friends/$(request.auth.uid)).data.status == 'accepted';
+      }
+    }
+
+    match /publicProfiles/{uid} {
+      allow read: if signedIn();
+      allow write: if isSelf(uid);
+    }
+
+    // ---- Household --------------------------------------------------------
+
+    match /households/{hid} {
+      allow read: if isMember(hid);
+
+      // You can create a household with only yourself in it.
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.memberUids == [request.auth.uid];
+
+      // Members can change settings, but never who is in it: joining and
+      // leaving go through Cloud Functions that check invites.
+      allow update: if isMember(hid)
+        && request.resource.data.memberUids == resource.data.memberUids
+        && request.resource.data.ownerUid == resource.data.ownerUid;
+
+      allow delete: if false;
+
+      match /{collection}/{docId} {
+        allow read, write: if isMember(hid)
+          && collection in ['recipes', 'collections', 'plan', 'shoppingItems'];
+      }
+    }
+
+    // Invite codes are created by members and redeemed by a Cloud Function.
+    match /householdInvites/{code} {
+      allow create: if signedIn()
+        && request.resource.data.createdBy == request.auth.uid
+        && isMember(request.resource.data.householdId);
+      allow read, update, delete: if false;
+    }
+
+    // ---- Sharing ----------------------------------------------------------
+
+    // Anyone with the (unguessable) link can read a shared recipe.
+    match /shares/{shareId} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // ---- Old app (schema v1) ----------------------------------------------
+    // Keeps the current app working until cutover. At cutover (phase 9),
+    // remove the create/update/delete lines so these become read-only.
+    function ownsLegacy() {
+      return signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    function createsLegacy() {
+      return signedIn() && request.resource.data.userId == request.auth.uid;
+    }
+
+    match /meals/{docId} {
+      allow read, update, delete: if ownsLegacy();
+      allow create: if createsLegacy();
+    }
+
+    match /categories/{docId} {
+      allow read, update, delete: if ownsLegacy();
+      allow create: if createsLegacy();
+    }
+
+    match /scheduledMeals/{docId} {
+      allow read, update, delete: if ownsLegacy();
+      allow create: if createsLegacy();
+    }
+
+    match /ingredients/{docId} {
+      allow read, update, delete: if ownsLegacy();
+      allow create: if createsLegacy();
+    }
+  }
+}

@@ -1,0 +1,85 @@
+import '../../../core/ingredients/ingredient_parser.dart';
+import '../../../core/json.dart';
+import '../../../core/units/quantity_format.dart';
+
+/// One ingredient line of a recipe, stored as a map inside the recipe
+/// document.
+class Ingredient {
+  const Ingredient({
+    required this.id,
+    required this.raw,
+    required this.name,
+    required this.foodKey,
+    this.quantity,
+    this.quantityMax,
+    this.unit,
+    this.note,
+    this.section,
+  });
+
+  /// Builds an ingredient from a line the user typed or pasted.
+  factory Ingredient.fromLine(String id, String line, {String? section}) {
+    final p = parseIngredient(line);
+    return Ingredient(
+      id: id,
+      raw: p.raw,
+      quantity: p.quantity,
+      quantityMax: p.quantityMax,
+      unit: p.unit,
+      name: p.name,
+      note: p.note,
+      foodKey: p.foodKey,
+      section: section,
+    );
+  }
+
+  factory Ingredient.fromJson(Json j) {
+    final name = readString(j, 'name', readString(j, 'raw'));
+    return Ingredient(
+      id: readString(j, 'id'),
+      raw: readString(j, 'raw', name),
+      quantity: readDouble(j, 'quantity'),
+      quantityMax: readDouble(j, 'quantityMax'),
+      unit: readStringOrNull(j, 'unit'),
+      name: name,
+      note: readStringOrNull(j, 'note'),
+      foodKey: readStringOrNull(j, 'foodKey') ?? foodKeyFor(name),
+      section: readStringOrNull(j, 'section'),
+    );
+  }
+
+  final String id;
+  final String raw;
+  final double? quantity;
+  final double? quantityMax;
+  final String? unit;
+  final String name;
+  final String? note;
+  final String foodKey;
+
+  /// Optional group heading inside the recipe ("Dough", "Sauce").
+  final String? section;
+
+  Json toJson() => compact({
+        'id': id,
+        'raw': raw,
+        'quantity': quantity,
+        'quantityMax': quantityMax,
+        'unit': unit,
+        'name': name,
+        'note': note,
+        'foodKey': foodKey,
+        'section': section,
+      });
+
+  /// The amount scaled by [factor] (servings wanted / servings in recipe),
+  /// e.g. "1½ cups".
+  String amount([double factor = 1]) => formatAmount(
+        quantity == null ? null : quantity! * factor,
+        quantityMax == null ? null : quantityMax! * factor,
+        unit,
+      );
+
+  /// "garlic, minced"
+  String get description => note == null ? name : '$name, $note';
+}

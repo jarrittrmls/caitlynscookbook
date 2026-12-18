@@ -1,57 +1,36 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:google_fonts/google_fonts.dart';
-import 'package:meals_app/screens/home.dart';
-import 'package:meals_app/screens/spash.dart';
-import 'package:meals_app/screens/tabs.dart';
-
+import 'app.dart';
 import 'firebase_options.dart';
 
-final theme = ThemeData(
-  useMaterial3: true,
-  colorScheme: ColorScheme.fromSeed(
-    brightness: Brightness.dark,
-    seedColor: const Color.fromARGB(255, 131, 57, 0),
-  ),
-  textTheme: GoogleFonts.latoTextTheme(),
-);
+/// Run with `--dart-define=USE_EMULATOR=true` to talk to the local Firebase
+/// emulators instead of the real project. On a physical phone, also pass
+/// `--dart-define=EMULATOR_HOST=<your PC's LAN IP>`.
+const _useEmulator = bool.fromEnvironment('USE_EMULATOR');
+const _emulatorHost = String.fromEnvironment('EMULATOR_HOST');
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-  runApp(const ProviderScope(child: App()));
-}
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-class App extends StatelessWidget {
-  const App({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      theme: theme.copyWith(
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: theme.colorScheme.primaryContainer,
-          ),
-        ),
-      ),
-      home: StreamBuilder(
-          stream: FirebaseAuth.instance.authStateChanges(),
-          builder: (ctx, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const SplashScreen();
-            }
-
-            if (snapshot.hasData) {
-              return const TabsScreen();
-            }
-            return const HomeScreen();
-          }),
-    );
+  if (_useEmulator) {
+    final host = _emulatorHost.isNotEmpty
+        ? _emulatorHost
+        : (defaultTargetPlatform == TargetPlatform.android
+            ? '10.0.2.2'
+            : 'localhost');
+    await FirebaseAuth.instance.useAuthEmulator(host, 9099);
+    FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
   }
+
+  // Wait for Firebase to restore any saved sign-in, so the router doesn't
+  // flash the sign-in screen for someone who is already signed in.
+  await FirebaseAuth.instance.authStateChanges().first;
+
+  runApp(const ProviderScope(child: CookbookApp()));
 }

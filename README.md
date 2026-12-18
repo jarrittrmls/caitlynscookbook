@@ -1,16 +1,24 @@
-# meals_app
+# Caitlyn's Cookbook
 
-A new Flutter project.
+Plan meals, keep recipes and shop from one combined list, shared with your
+household. Flutter (iOS and Android) on Firebase.
 
-## Getting Started
+## Layout
 
-This project is a starting point for a Flutter application.
+- `lib/core/` theme, router, Firebase setup, units, ingredient parser, shared widgets
+- `lib/features/<feature>/{domain,data,ui}/` auth, recipes, plan, shopping, household, people
+- `firestore.rules`, `storage.rules`, `firebase.json` Firebase config and local emulators
+- `docs/rewrite-setup.md` one-time setup for the rewrite
 
-A few resources to get you started if this is your first Flutter project:
+## Everyday commands
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```sh
+flutter analyze
+flutter test
+firebase emulators:start
+flutter run --dart-define=USE_EMULATOR=true   # against the emulators
+flutter run                                   # against the real project
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+App data is fetched on demand and refreshed by pulling down; the only live
+listener is Firebase sign-in state.

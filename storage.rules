@@ -1,0 +1,19 @@
+rules_version = '2';
+
+// Recipe photos live under households/{hid}/recipes/{recipeId}/...
+// Only members of that household can read or write them.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isMember(hid) {
+      return request.auth != null
+        && request.auth.uid in firestore.get(/databases/(default)/documents/households/$(hid)).data.memberUids;
+    }
+
+    match /households/{hid}/{allPaths=**} {
+      allow read, delete: if isMember(hid);
+      allow create, update: if isMember(hid)
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+  }
+}
