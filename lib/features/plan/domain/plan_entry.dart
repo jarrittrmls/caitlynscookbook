@@ -25,6 +25,7 @@ class PlanEntry {
     this.recipeId,
     this.recipeTitle,
     this.thumbPath,
+    this.thumbUrl,
     this.note,
     this.servings,
     this.sortOrder = 0,
@@ -39,6 +40,7 @@ class PlanEntry {
         recipeId: readStringOrNull(j, 'recipeId'),
         recipeTitle: readStringOrNull(j, 'recipeTitle'),
         thumbPath: readStringOrNull(j, 'thumbPath'),
+        thumbUrl: readStringOrNull(j, 'thumbUrl'),
         note: readStringOrNull(j, 'note'),
         servings: readDouble(j, 'servings'),
         sortOrder: readInt(j, 'sortOrder') ?? 0,
@@ -57,6 +59,7 @@ class PlanEntry {
   /// rewritten whenever the recipe's title or photo changes.
   final String? recipeTitle;
   final String? thumbPath;
+  final String? thumbUrl;
   final String? note;
   final double? servings;
   final int sortOrder;
@@ -71,6 +74,7 @@ class PlanEntry {
         'recipeId': recipeId,
         'recipeTitle': recipeTitle,
         'thumbPath': thumbPath,
+        'thumbUrl': thumbUrl,
         'note': note,
         'servings': servings,
         'sortOrder': sortOrder,

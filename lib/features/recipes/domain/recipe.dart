@@ -70,6 +70,8 @@ class Recipe {
     this.description,
     this.photoPath,
     this.thumbPath,
+    this.photoUrl,
+    this.thumbUrl,
     this.sourceUrl,
     this.sourceName,
     this.servings,
@@ -102,6 +104,8 @@ class Recipe {
       description: readStringOrNull(j, 'description'),
       photoPath: readStringOrNull(j, 'photoPath'),
       thumbPath: readStringOrNull(j, 'thumbPath'),
+      photoUrl: readStringOrNull(j, 'photoUrl'),
+      thumbUrl: readStringOrNull(j, 'thumbUrl'),
       sourceUrl: readStringOrNull(j, 'sourceUrl'),
       sourceName: readStringOrNull(j, 'sourceName'),
       servings: readDouble(j, 'servings'),
@@ -135,6 +139,14 @@ class Recipe {
   final String? photoPath;
   final String? thumbPath;
 
+  /// Download URLs for the two files, saved with the recipe so lists can
+  /// show photos without asking Storage for each one.
+  final String? photoUrl;
+  final String? thumbUrl;
+
+  /// The small photo if there is one, else the large one.
+  String? get listPhotoUrl => thumbUrl ?? photoUrl;
+
   final String? sourceUrl;
   final String? sourceName;
   final double? servings;
@@ -164,6 +176,10 @@ class Recipe {
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
+  /// True for recipes that are only a saved website (most of the old app's).
+  bool get isLinkOnly =>
+      ingredients.isEmpty && steps.isEmpty && sourceUrl != null;
+
   int? get totalMinutes {
     if (prepMinutes == null && cookMinutes == null) return null;
     return (prepMinutes ?? 0) + (cookMinutes ?? 0);
@@ -174,6 +190,8 @@ class Recipe {
         'description': description,
         'photoPath': photoPath,
         'thumbPath': thumbPath,
+        'photoUrl': photoUrl,
+        'thumbUrl': thumbUrl,
         'sourceUrl': sourceUrl,
         'sourceName': sourceName,
         'servings': servings,
@@ -203,6 +221,8 @@ class Recipe {
     String? description,
     String? photoPath,
     String? thumbPath,
+    String? photoUrl,
+    String? thumbUrl,
     String? sourceUrl,
     String? sourceName,
     double? servings,
@@ -220,6 +240,8 @@ class Recipe {
     String? notes,
     int? timesCooked,
     DateTime? lastCookedAt,
+    String? createdBy,
+    DateTime? createdAt,
     DateTime? updatedAt,
   }) =>
       Recipe(
@@ -228,6 +250,8 @@ class Recipe {
         description: description ?? this.description,
         photoPath: photoPath ?? this.photoPath,
         thumbPath: thumbPath ?? this.thumbPath,
+        photoUrl: photoUrl ?? this.photoUrl,
+        thumbUrl: thumbUrl ?? this.thumbUrl,
         sourceUrl: sourceUrl ?? this.sourceUrl,
         sourceName: sourceName ?? this.sourceName,
         servings: servings ?? this.servings,
@@ -245,10 +269,10 @@ class Recipe {
         notes: notes ?? this.notes,
         timesCooked: timesCooked ?? this.timesCooked,
         lastCookedAt: lastCookedAt ?? this.lastCookedAt,
-        createdBy: createdBy,
+        createdBy: createdBy ?? this.createdBy,
         sharedFrom: sharedFrom,
         legacyId: legacyId,
-        createdAt: createdAt,
+        createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
       );
 

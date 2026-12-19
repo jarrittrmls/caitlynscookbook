@@ -32,16 +32,10 @@ cp ../google-services.json.bak android/app/google-services.json
 `flutter create` doesn't overwrite files that already exist, so `lib/`,
 `test/` and `pubspec.yaml` are left alone.
 
-Then connect Firebase to the new folders (this also adds the Gradle plugin):
-
-```sh
-npm install -g firebase-tools        # if you don't have it
-firebase login
-dart pub global activate flutterfire_cli
-flutterfire configure --project=caitlyns-cookbook --platforms=android,ios
-```
-
-If it asks to overwrite `lib/firebase_options.dart`, say yes.
+Firebase needs no extra step: `lib/firebase_options.dart` already holds the
+project's Android and iOS keys, and the app ids haven't changed, so
+`Firebase.initializeApp` connects as it is. (`flutterfire configure` is only
+needed if you add a new platform or a Firebase app.)
 
 Platform settings to check by hand:
 

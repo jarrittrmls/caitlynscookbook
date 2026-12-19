@@ -1,6 +1,7 @@
 import '../../../core/ingredients/ingredient_parser.dart';
 import '../../../core/json.dart';
 import '../../../core/units/quantity_format.dart';
+import '../../../core/units/units.dart';
 
 /// One ingredient line of a recipe, stored as a map inside the recipe
 /// document.
@@ -34,6 +35,15 @@ class Ingredient {
   }
 
   factory Ingredient.fromJson(Json j) {
+    // Recipes imported by the server script store only the line as written;
+    // parse it here, the same way as a line typed into the editor.
+    if (!j.containsKey('name') && j['raw'] is String) {
+      return Ingredient.fromLine(
+        readString(j, 'id'),
+        readString(j, 'raw'),
+        section: readStringOrNull(j, 'section'),
+      );
+    }
     final name = readString(j, 'name', readString(j, 'raw'));
     return Ingredient(
       id: readString(j, 'id'),
@@ -79,6 +89,27 @@ class Ingredient {
         quantityMax == null ? null : quantityMax! * factor,
         unit,
       );
+
+  /// The amount scaled by [factor] and, when [metric] is set, converted to
+  /// metric (true) or US (false) units. Counts and pinches never convert.
+  String displayAmount({double factor = 1, bool? metric}) {
+    final unitDef = unitByCode(unit);
+    final q = quantity;
+    if (metric == null || q == null || unitDef == null || !unitDef.canConvert) {
+      return amount(factor);
+    }
+    final alreadyThere = metric
+        ? unitDef.system == UnitSystem.metric
+        : unitDef.system == UnitSystem.us;
+    if (alreadyThere) return amount(factor);
+
+    final low = bestUnitFor(q * factor * unitDef.toBase!, unitDef.dimension,
+        metric: metric);
+    final max = quantityMax;
+    if (max == null) return formatAmount(low.quantity, null, low.unit.code);
+    final highQ = max * factor * unitDef.toBase! / low.unit.toBase!;
+    return formatAmount(low.quantity, highQ, low.unit.code);
+  }
 
   /// "garlic, minced"
   String get description => note == null ? name : '$name, $note';

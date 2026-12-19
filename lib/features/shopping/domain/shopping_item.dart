@@ -1,4 +1,5 @@
 import '../../../core/json.dart';
+import '../../../core/units/quantity_format.dart';
 
 /// Which planned meal asked for part of a shopping line.
 class ShoppingSource {
@@ -85,6 +86,41 @@ class ShoppingItem {
   final List<ShoppingSource> sources;
   final int sortOrder;
   final DateTime? updatedAt;
+
+  /// "4 cloves + 1 tsp", "2½ lb", "3", or "" when nothing was measured.
+  String get amountLabel {
+    final main = formatAmount(quantity, null, unit);
+    if (extra == null) return main;
+    return main.isEmpty ? extra! : '$main + $extra';
+  }
+
+  ShoppingItem copyWith({
+    String? name,
+    String? aisle,
+    double? quantity,
+    String? unit,
+    String? extra,
+    bool clearAmount = false,
+    bool? checked,
+    String? checkedBy,
+    List<ShoppingSource>? sources,
+    int? sortOrder,
+  }) =>
+      ShoppingItem(
+        id: id,
+        name: name ?? this.name,
+        foodKey: foodKey,
+        aisle: aisle ?? this.aisle,
+        quantity: clearAmount ? quantity : (quantity ?? this.quantity),
+        unit: clearAmount ? unit : (unit ?? this.unit),
+        extra: clearAmount ? extra : (extra ?? this.extra),
+        checked: checked ?? this.checked,
+        checkedBy: (checked ?? this.checked) ? (checkedBy ?? this.checkedBy) : null,
+        manual: manual,
+        sources: sources ?? this.sources,
+        sortOrder: sortOrder ?? this.sortOrder,
+        updatedAt: updatedAt,
+      );
 
   Json toJson() => compact({
         'name': name,

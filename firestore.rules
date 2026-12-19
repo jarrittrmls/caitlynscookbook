@@ -71,8 +71,12 @@ service cloud.firestore {
     // Invite codes are created by members and redeemed by a Cloud Function.
     match /householdInvites/{code} {
       allow create: if signedIn()
+        && code.matches('^[A-Z0-9]{6}$')
         && request.resource.data.createdBy == request.auth.uid
-        && isMember(request.resource.data.householdId);
+        && isMember(request.resource.data.householdId)
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt < request.time + duration.value(8, 'd')
+        && !('usedBy' in request.resource.data);
       allow read, update, delete: if false;
     }
 

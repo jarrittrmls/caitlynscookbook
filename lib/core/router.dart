@@ -1,12 +1,15 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/auth/ui/sign_in_screen.dart';
 import '../features/people/ui/people_screen.dart';
 import '../features/plan/ui/plan_screen.dart';
+import '../features/recipes/ui/cook_mode_screen.dart';
+import '../features/recipes/ui/recipe_detail_screen.dart';
+import '../features/recipes/ui/recipe_editor_screen.dart';
 import '../features/recipes/ui/recipes_screen.dart';
 import '../features/shopping/ui/shopping_screen.dart';
 import 'firebase_providers.dart';
@@ -18,7 +21,15 @@ abstract final class Routes {
   static const recipes = '/recipes';
   static const shopping = '/shopping';
   static const people = '/people';
+
+  static const newRecipe = '/recipes/new';
+  static String recipe(String id) => '/recipes/$id';
+  static String editRecipe(String id) => '/recipes/$id/edit';
+  static String cook(String id) => '/recipes/$id/cook';
 }
+
+/// Screens pushed with this key cover the bottom tabs (editor, cook mode).
+final rootNavigatorKey = GlobalKey<NavigatorState>();
 
 final routerProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(firebaseAuthProvider);
@@ -26,6 +37,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: Routes.plan,
     refreshListenable: refresh,
     redirect: (context, state) {
@@ -47,12 +59,47 @@ final routerProvider = Provider<GoRouter>((ref) {
             GoRoute(
               path: Routes.plan,
               builder: (context, state) => const PlanScreen(),
+              routes: [
+                // A recipe opened from the plan stays on the Plan tab.
+                GoRoute(
+                  path: 'recipe/:id',
+                  builder: (context, state) =>
+                      RecipeDetailScreen(id: state.pathParameters['id']!),
+                ),
+              ],
             ),
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
               path: Routes.recipes,
               builder: (context, state) => const RecipesScreen(),
+              routes: [
+                GoRoute(
+                  path: 'new',
+                  parentNavigatorKey: rootNavigatorKey,
+                  builder: (context, state) => const RecipeEditorScreen(),
+                ),
+                GoRoute(
+                  path: ':id',
+                  builder: (context, state) =>
+                      RecipeDetailScreen(id: state.pathParameters['id']!),
+                  routes: [
+                    GoRoute(
+                      path: 'edit',
+                      parentNavigatorKey: rootNavigatorKey,
+                      builder: (context, state) => RecipeEditorScreen(
+                        id: state.pathParameters['id'],
+                      ),
+                    ),
+                    GoRoute(
+                      path: 'cook',
+                      parentNavigatorKey: rootNavigatorKey,
+                      builder: (context, state) =>
+                          CookModeScreen(id: state.pathParameters['id']!),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ]),
           StatefulShellBranch(routes: [

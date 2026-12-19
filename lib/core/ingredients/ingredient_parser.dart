@@ -238,7 +238,7 @@ String foodKeyFor(String name) {
       .toLowerCase()
       .replaceAll(RegExp(r"[^\p{L}\s\-']", unicode: true), ' ');
   final words = cleaned
-      .split(RegExp(r"[\s\-]+"))
+      .split(RegExp(r'[\s\-]+'))
       .map((w) => w.replaceAll("'", ''))
       .where((w) => w.isNotEmpty && !_descriptors.contains(w))
       .toList();

@@ -52,10 +52,25 @@ String formatRange(double? quantity, double? quantityMax) {
   return '$low–${formatQuantity(quantityMax)}';
 }
 
-/// "1½ cups", "2 cloves", "3" (no unit), or "" (no quantity or unit).
+/// Metric amounts read as decimals: 1.4 kg, 0.5 l, 177 ml.
+String formatDecimal(double value) {
+  if (value >= 10) return value.round().toString();
+  final s = value.toStringAsFixed(1);
+  return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
+}
+
+/// "1½ cups", "2 cloves", "1.4 kg", "3" (no unit), or "" (nothing).
 String formatAmount(double? quantity, double? quantityMax, String? unitCode) {
-  final q = formatRange(quantity, quantityMax);
   final unit = unitByCode(unitCode);
+  final String q;
+  if (unit?.system == UnitSystem.metric && quantity != null) {
+    final low = formatDecimal(quantity);
+    q = (quantityMax == null || quantityMax <= quantity)
+        ? low
+        : '$low–${formatDecimal(quantityMax)}';
+  } else {
+    q = formatRange(quantity, quantityMax);
+  }
   if (unit == null) return q;
   final label = unit.label(quantityMax ?? quantity);
   return q.isEmpty ? label : '$q $label';

@@ -1,8 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/firebase_providers.dart';
+import '../../../core/session.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets/common.dart';
 
@@ -42,6 +43,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _busy = true);
     final auth = ref.read(firebaseAuthProvider);
+    // Kept so the session can be refreshed after this screen has closed.
+    final container = ProviderScope.containerOf(context, listen: false);
     final email = _email.text.trim();
     try {
       switch (_mode) {
@@ -56,9 +59,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             password: _password.text,
           );
           await cred.user?.updateDisplayName(_name.text.trim());
+          // The session (profile + household) may already have been created
+          // with a placeholder name; reloading it saves the real one.
+          container.invalidate(sessionProvider);
           await cred.user?.sendEmailVerification();
-        // Creating the user's household happens in phase 3, once the
-        // household repository exists.
         case _Mode.reset:
           await auth.sendPasswordResetEmail(email: email);
           if (!mounted) return;

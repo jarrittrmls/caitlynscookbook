@@ -1,0 +1,17 @@
+{
+  "name": "caitlyns-cookbook-migrate",
+  "private": true,
+  "type": "module",
+  "description": "One-time migration of Caitlyn's Cookbook data to the household model",
+  "scripts": {
+    "test": "node --test transform.test.js",
+    "dry-run": "node migrate.js",
+    "migrate": "node migrate.js --write"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
