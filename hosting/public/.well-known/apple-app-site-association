@@ -2,7 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["47G6KHZZPA.com.example.mealsApp"],
+        "appIDs": ["47G6KHZZPA.com.youngers.caitlynscookbook"],
         "components": [{ "/": "/r/*", "comment": "Shared recipes" }]
       }
     ]

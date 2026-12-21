@@ -59,11 +59,10 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyD-1Ziy7STKI3_U9RYXCHFVS-U1dsgN8Ls',
-    appId: '1:401296040037:ios:9c892b3a690d16da7b268c',
+    appId: '1:401296040037:ios:22869354831312b57b268c',
     messagingSenderId: '401296040037',
     projectId: 'caitlyns-cookbook',
     storageBucket: 'caitlyns-cookbook.appspot.com',
-    iosClientId: '401296040037-bcj27sa07p9ksr8tt5glgr4jvqns6jhi.apps.googleusercontent.com',
-    iosBundleId: 'com.example.mealsApp',
+    iosBundleId: 'com.youngers.caitlynscookbook',
   );
 }

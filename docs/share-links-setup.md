@@ -24,7 +24,7 @@ Google Play's, from the Play Console) is added to the same list.
 
 1. Find your Team ID: developer.apple.com → Account → Membership details.
    Put it in `hosting/public/.well-known/apple-app-site-association` in place
-   of `REPLACE_WITH_TEAM_ID` (it stays followed by `.com.example.mealsApp`).
+   of `REPLACE_WITH_TEAM_ID` (it stays followed by `.com.youngers.caitlynscookbook`).
 2. Open `ios/Runner.xcworkspace` in Xcode, select **Runner** → target
    **Runner** → **Signing & Capabilities**.
 3. Click **+ Capability**, add **Associated Domains**, and under it add
