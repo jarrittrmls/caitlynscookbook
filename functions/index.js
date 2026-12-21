@@ -6,6 +6,9 @@
 //
 // joinHousehold { code }, leaveHousehold {}, removeMember { uid }: change
 // who is in a household, which the security rules never let the app do.
+//
+// createShare { recipeId }, stopShare { recipeId }, saveShare { shareId }:
+// share links (https://caitlyns-cookbook.web.app/r/<id>).
 
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -14,6 +17,7 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { ImportError } from './lib/fetch.js';
 import { importFromHtml, importFromUrl } from './lib/importer.js';
 import * as households from './lib/households.js';
+import * as shares from './lib/shares.js';
 
 initializeApp();
 
@@ -94,3 +98,12 @@ export const leaveHousehold = onCall(householdOptions, (request) =>
 
 export const removeMember = onCall(householdOptions, (request) =>
   households.removeMember(signedIn(request), request.data?.uid));
+
+export const createShare = onCall(householdOptions, (request) =>
+  shares.createShare(signedIn(request), request.auth.token, request.data?.recipeId));
+
+export const stopShare = onCall(householdOptions, (request) =>
+  shares.stopShare(signedIn(request), request.data?.recipeId));
+
+export const saveShare = onCall(householdOptions, (request) =>
+  shares.saveShare(signedIn(request), request.data?.shareId));

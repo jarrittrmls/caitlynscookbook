@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/dates.dart';
@@ -11,6 +12,7 @@ import '../../../core/widgets/common.dart';
 import '../../../core/widgets/recipe_photo.dart';
 import '../../plan/data/plan_providers.dart';
 import '../../plan/ui/plan_sheets.dart';
+import '../../sharing/data/share_service.dart';
 import '../../shopping/data/shopping_providers.dart';
 import '../../shopping/ui/add_to_list_sheet.dart';
 import '../data/recipe_import.dart';
@@ -104,6 +106,54 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       }
     } catch (e) {
       if (mounted) showMessage(context, friendlyError(e));
+    }
+  }
+
+  /// Sends a link to the recipe through the phone's share sheet. A recipe
+  /// that is still only a saved website shares that website instead.
+  Future<void> _share(Recipe recipe) async {
+    final box = context.findRenderObject() as RenderBox?;
+    // iPads show the share sheet as a popover and need a place to point.
+    final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    try {
+      final String text;
+      if (recipe.isLinkOnly) {
+        text = '${recipe.title}: ${recipe.sourceUrl}';
+      } else {
+        final session = await ref.read(sessionProvider.future);
+        final url = await ref.read(shareServiceProvider).createLink(recipe);
+        text = shareMessage(
+          sharerName: session?.user.displayName ?? 'Someone',
+          title: recipe.title,
+          url: url,
+        );
+      }
+      await SharePlus.instance.share(ShareParams(text: text, sharePositionOrigin: origin));
+    } catch (e) {
+      if (mounted) showMessage(context, e is ShareFailure ? e.message : friendlyError(e));
+    }
+  }
+
+  Future<void> _stopSharing(Recipe recipe) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog.adaptive(
+        title: const Text('Stop sharing?'),
+        content: const Text(
+          "The link you sent stops working. Anyone who already saved the recipe keeps their copy.",
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Stop sharing')),
+        ],
+      ),
+    );
+    if (!(ok ?? false)) return;
+    try {
+      await ref.read(shareServiceProvider).stopSharing(recipe);
+      if (mounted) showMessage(context, 'The link is turned off.');
+    } catch (e) {
+      if (mounted) showMessage(context, e is ShareFailure ? e.message : friendlyError(e));
     }
   }
 
@@ -275,10 +325,16 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
               PopupMenuButton<String>(
                 tooltip: 'More',
                 onSelected: (v) {
+                  if (v == 'share') _share(recipe);
+                  if (v == 'unshare') _stopSharing(recipe);
                   if (v == 'shop') _addToList(recipe);
                   if (v == 'delete') _delete(recipe);
                 },
                 itemBuilder: (_) => [
+                  if (recipe.isLinkOnly || recipe.ingredients.isNotEmpty || recipe.steps.isNotEmpty)
+                    const PopupMenuItem(value: 'share', child: Text('Share')),
+                  if (recipe.shareId != null)
+                    const PopupMenuItem(value: 'unshare', child: Text('Stop sharing')),
                   if (recipe.ingredients.isNotEmpty)
                     const PopupMenuItem(value: 'shop', child: Text('Add to shopping list')),
                   const PopupMenuItem(value: 'delete', child: Text('Delete recipe')),
@@ -301,6 +357,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                   style: theme.textTheme.headlineSmall
                       ?.copyWith(fontWeight: FontWeight.w900),
                 ),
+                if (recipe.sharedFrom != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      'Shared by ${recipe.sharedFrom!.name}',
+                      style: TextStyle(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 if (meta.isNotEmpty || recipe.sourceUrl != null) ...[
                   const SizedBox(height: 4),
                   Wrap(

@@ -196,6 +196,7 @@ class _RecipeEditorScreenState extends ConsumerState<RecipeEditorScreen> {
         lastCookedAt: old?.lastCookedAt,
         createdBy: old?.createdBy,
         sharedFrom: old?.sharedFrom,
+        shareId: old?.shareId,
         legacyId: old?.legacyId,
         createdAt: old?.createdAt,
         updatedAt: old?.updatedAt,

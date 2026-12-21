@@ -11,6 +11,7 @@ import '../features/recipes/ui/cook_mode_screen.dart';
 import '../features/recipes/ui/recipe_detail_screen.dart';
 import '../features/recipes/ui/recipe_editor_screen.dart';
 import '../features/recipes/ui/recipes_screen.dart';
+import '../features/sharing/ui/shared_recipe_screen.dart';
 import '../features/shopping/ui/shopping_screen.dart';
 import 'firebase_providers.dart';
 import 'widgets/app_shell.dart';
@@ -26,6 +27,9 @@ abstract final class Routes {
   static String recipe(String id) => '/recipes/$id';
   static String editRecipe(String id) => '/recipes/$id/edit';
   static String cook(String id) => '/recipes/$id/cook';
+
+  /// Where a share link (https://caitlyns-cookbook.web.app/r/<id>) opens.
+  static String shared(String shareId) => '/r/$shareId';
 }
 
 /// Screens pushed with this key cover the bottom tabs (editor, cook mode).
@@ -43,14 +47,28 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final signedIn = auth.currentUser != null;
       final onSignIn = state.matchedLocation == Routes.signIn;
-      if (!signedIn && !onSignIn) return Routes.signIn;
-      if (signedIn && onSignIn) return Routes.plan;
+      if (!signedIn && !onSignIn) {
+        // A share link opened while signed out comes back after sign-in.
+        final opening = state.uri.path;
+        return opening.startsWith('/r/')
+            ? Uri(path: Routes.signIn, queryParameters: {'from': opening}).toString()
+            : Routes.signIn;
+      }
+      if (signedIn && onSignIn) {
+        final from = state.uri.queryParameters['from'];
+        return (from != null && from.startsWith('/r/')) ? from : Routes.plan;
+      }
       return null;
     },
     routes: [
       GoRoute(
         path: Routes.signIn,
         builder: (context, state) => const SignInScreen(),
+      ),
+      GoRoute(
+        path: '/r/:shareId',
+        builder: (context, state) =>
+            SharedRecipeScreen(shareId: state.pathParameters['shareId']!),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),

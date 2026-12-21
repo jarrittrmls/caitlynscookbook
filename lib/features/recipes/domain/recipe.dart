@@ -49,17 +49,23 @@ class Dietary {
       };
 }
 
-/// Where a recipe sent by a friend came from.
+/// Who shared a recipe that was saved from a share link.
 class SharedFrom {
-  const SharedFrom({required this.uid, required this.name});
+  const SharedFrom({required this.uid, required this.name, this.shareId});
 
-  factory SharedFrom.fromJson(Json j) =>
-      SharedFrom(uid: readString(j, 'uid'), name: readString(j, 'name'));
+  factory SharedFrom.fromJson(Json j) => SharedFrom(
+        uid: readString(j, 'uid'),
+        name: readString(j, 'name'),
+        shareId: readStringOrNull(j, 'shareId'),
+      );
 
   final String uid;
   final String name;
 
-  Json toJson() => {'uid': uid, 'name': name};
+  /// The link it was saved from, so saving it again opens this copy.
+  final String? shareId;
+
+  Json toJson() => compact({'uid': uid, 'name': name, 'shareId': shareId});
 }
 
 /// `households/{hid}/recipes/{id}`
@@ -91,6 +97,7 @@ class Recipe {
     this.lastCookedAt,
     this.createdBy,
     this.sharedFrom,
+    this.shareId,
     this.legacyId,
     this.createdAt,
     this.updatedAt,
@@ -125,6 +132,7 @@ class Recipe {
       lastCookedAt: readDate(j, 'lastCookedAt'),
       createdBy: readStringOrNull(j, 'createdBy'),
       sharedFrom: sharedFrom.isEmpty ? null : SharedFrom.fromJson(sharedFrom),
+      shareId: readStringOrNull(j, 'shareId'),
       legacyId: readStringOrNull(j, 'legacyId'),
       createdAt: readDate(j, 'createdAt'),
       updatedAt: readDate(j, 'updatedAt'),
@@ -171,6 +179,9 @@ class Recipe {
   final String? createdBy;
   final SharedFrom? sharedFrom;
 
+  /// This recipe's share link (`shares/{shareId}`), while it's shared.
+  final String? shareId;
+
   /// The document id this recipe had in the old app's `meals` collection.
   final String? legacyId;
   final DateTime? createdAt;
@@ -211,6 +222,7 @@ class Recipe {
         'lastCookedAt': lastCookedAt,
         'createdBy': createdBy,
         'sharedFrom': sharedFrom?.toJson(),
+        'shareId': shareId,
         'legacyId': legacyId,
         'createdAt': createdAt,
         'updatedAt': updatedAt,
@@ -243,6 +255,8 @@ class Recipe {
     String? createdBy,
     DateTime? createdAt,
     DateTime? updatedAt,
+    String? shareId,
+    bool clearShareId = false,
   }) =>
       Recipe(
         id: id,
@@ -271,6 +285,7 @@ class Recipe {
         lastCookedAt: lastCookedAt ?? this.lastCookedAt,
         createdBy: createdBy ?? this.createdBy,
         sharedFrom: sharedFrom,
+        shareId: clearShareId ? null : (shareId ?? this.shareId),
         legacyId: legacyId,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,

@@ -73,6 +73,14 @@ class RecipesNotifier extends AsyncNotifier<List<Recipe>> {
     }
   }
 
+  /// Records a share link made or removed on the server, so the next save
+  /// from this phone keeps (or drops) it.
+  void setShareId(String recipeId, String? shareId) {
+    final r = byId(recipeId);
+    if (r == null) return;
+    _put(shareId == null ? r.copyWith(clearShareId: true) : r.copyWith(shareId: shareId));
+  }
+
   void _put(Recipe recipe) {
     final list = [..._current.where((r) => r.id != recipe.id), recipe]
       ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
