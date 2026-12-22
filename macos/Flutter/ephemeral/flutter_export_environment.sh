@@ -1,8 +1,8 @@
 #!/bin/sh
 # This is a generated file; do not edit or check into version control.
-export "FLUTTER_ROOT=C:\Program Files\flutter"
-export "FLUTTER_APPLICATION_PATH=C:\Users\jarri\Documents\Programming\caitlynscookbook"
-export "FLUTTER_FRAMEWORK_SWIFT_PACKAGE_PATH=C:\Users\jarri\Documents\Programming\caitlynscookbook\macos\Flutter\ephemeral\Packages\.packages\FlutterFramework"
+export "FLUTTER_ROOT=/Users/jarrittyoungers/development/flutter"
+export "FLUTTER_APPLICATION_PATH=/Users/jarrittyoungers/Documents/personal/source/caitlynscookbook"
+export "FLUTTER_FRAMEWORK_SWIFT_PACKAGE_PATH=/Users/jarrittyoungers/Documents/personal/source/caitlynscookbook/macos/Flutter/ephemeral/Packages/.packages/FlutterFramework"
 export "COCOAPODS_PARALLEL_CODE_SIGN=true"
 export "FLUTTER_BUILD_DIR=build"
 export "FLUTTER_BUILD_NAME=2.0.0"
