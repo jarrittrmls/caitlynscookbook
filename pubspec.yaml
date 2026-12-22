@@ -46,9 +46,16 @@ flutter:
   assets:
     - lib/assets/images/cc_icon.png
 
+# Run `dart run flutter_launcher_icons` after changing these.
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
   remove_alpha_ios: true
-  image_path: "lib/assets/images/cc_icon.png"
+  # Square, on the peach background (the original drawing is tall and
+  # transparent, which would come out stretched, and black behind on iOS).
+  image_path: "lib/assets/images/cc_icon_square.png"
+  # Android's round and squircle icons crop the edges, so the drawing sits
+  # smaller on its own layer there.
+  adaptive_icon_background: "#FFDBC9"
+  adaptive_icon_foreground: "lib/assets/images/cc_icon_foreground.png"
   min_sdk_android: 23
