@@ -9,6 +9,8 @@
 //
 // createShare { recipeId }, stopShare { recipeId }, saveShare { shareId }:
 // share links (https://caitlyns-cookbook.web.app/r/<id>).
+//
+// deleteAccount {}: deletes the caller's account and their data.
 
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -18,6 +20,7 @@ import { ImportError } from './lib/fetch.js';
 import { importFromHtml, importFromUrl } from './lib/importer.js';
 import * as households from './lib/households.js';
 import * as shares from './lib/shares.js';
+import { deleteAccount as deleteAccountData } from './lib/account.js';
 
 initializeApp();
 
@@ -107,3 +110,9 @@ export const stopShare = onCall(householdOptions, (request) =>
 
 export const saveShare = onCall(householdOptions, (request) =>
   shares.saveShare(signedIn(request), request.data?.shareId));
+
+// The app asks for the password again before calling this.
+export const deleteAccount = onCall(
+  { region: 'us-central1', maxInstances: 2, timeoutSeconds: 300 },
+  (request) => deleteAccountData(signedIn(request)),
+);

@@ -1,4 +1,4 @@
-package com.example.meals_app
+package com.youngers.caitlynscookbook
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -51,7 +51,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCIomhM6oE1Qmu0mhKe1Xd-NhPdReQLhmc',
-    appId: '1:401296040037:android:5f895330691eed057b268c',
+    appId: '1:401296040037:android:6099a8581a61edab7b268c',
     messagingSenderId: '401296040037',
     projectId: 'caitlyns-cookbook',
     storageBucket: 'caitlyns-cookbook.appspot.com',

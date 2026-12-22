@@ -3,7 +3,7 @@
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
       "namespace": "android_app",
-      "package_name": "com.example.meals_app",
+      "package_name": "com.youngers.caitlynscookbook",
       "sha256_cert_fingerprints": [
         "9F:FC:51:58:92:95:CF:9F:C4:03:6D:6C:08:74:1D:E0:9A:C6:53:FD:F3:B4:62:28:AE:A4:2A:A3:28:CF:D8:BB"
       ]

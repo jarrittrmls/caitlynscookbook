@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/router.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
+import 'core/version_gate.dart';
 
 class CookbookApp extends ConsumerStatefulWidget {
   const CookbookApp({super.key});
@@ -55,6 +56,8 @@ class _CookbookAppState extends ConsumerState<CookbookApp> {
       darkTheme: buildTheme(Brightness.dark),
       themeMode: ThemeMode.system,
       routerConfig: ref.watch(routerProvider),
+      // Older builds ask for an update when config/app says so.
+      builder: (context, child) => VersionGate(child: child ?? const SizedBox.shrink()),
     );
   }
 }

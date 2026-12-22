@@ -19,7 +19,7 @@ const fail = (message) => new HttpsError('failed-precondition', message);
  * their name, and hands ownership to someone else if they owned it.
  * Returns how many people are left.
  */
-function removeFrom(tx, snap, uid) {
+export function removeFrom(tx, snap, uid) {
   const members = (snap.get('memberUids') ?? []).filter((m) => m !== uid);
   const update = {
     memberUids: members,

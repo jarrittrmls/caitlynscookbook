@@ -52,8 +52,8 @@ and tap it.
 If Android opens the browser instead of the app:
 
 ```powershell
-adb shell pm verify-app-links --re-verify com.example.meals_app
-adb shell pm get-app-links com.example.meals_app
+adb shell pm verify-app-links --re-verify com.youngers.caitlynscookbook
+adb shell pm get-app-links com.youngers.caitlynscookbook
 ```
 
 The second command should list `caitlyns-cookbook.web.app: verified`. If it

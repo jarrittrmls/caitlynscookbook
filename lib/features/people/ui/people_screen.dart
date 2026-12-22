@@ -8,6 +8,7 @@ import '../../../core/dates.dart';
 import '../../../core/firebase_providers.dart';
 import '../../../core/session.dart';
 import '../../../core/widgets/common.dart';
+import '../../auth/data/account_service.dart';
 import '../../household/data/household_service.dart';
 import '../../recipes/data/recipes_providers.dart';
 
@@ -20,6 +21,7 @@ class PeopleScreen extends ConsumerStatefulWidget {
 
 class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   var _busy = false;
+  late bool _verified = ref.read(firebaseAuthProvider).currentUser?.emailVerified ?? true;
 
   HouseholdService get _service => ref.read(householdServiceProvider);
 
@@ -58,6 +60,46 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     if (await _confirm('Sign out?', 'You can sign back in any time.', 'Sign out')) {
       await ref.read(firebaseAuthProvider).signOut();
     }
+  }
+
+  Future<void> _resendVerification() async {
+    try {
+      await ref.read(accountServiceProvider).resendVerification();
+      if (mounted) showMessage(context, 'Sent. Check your inbox (and spam folder).');
+    } catch (e) {
+      if (mounted) showMessage(context, friendlyError(e));
+    }
+  }
+
+  Future<void> _checkVerified() async {
+    final ok = await ref.read(accountServiceProvider).checkVerified();
+    if (!mounted) return;
+    setState(() => _verified = ok);
+    showMessage(context, ok ? 'Email verified. Thanks!' : "Not verified yet. Tap the link in the email first.");
+  }
+
+  Future<void> _changePassword() async {
+    final done = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => const _ChangePasswordDialog(),
+    );
+    if ((done ?? false) && mounted) showMessage(context, 'Password changed.');
+  }
+
+  Future<void> _deleteAccount(Session session) async {
+    final alone = session.household.memberUids.length == 1;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => _DeleteAccountDialog(
+        consequences: alone
+            ? 'This deletes your account, your recipes and photos, your plan, '
+                'your shopping list and any links you shared. It can\'t be undone.'
+            : 'This deletes your account and any links you shared, and takes you '
+                'out of ${session.household.name}. Its recipes, plan and list stay '
+                'with the others. It can\'t be undone.',
+      ),
+    );
+    // On success the account is gone and the app is back at sign-in.
   }
 
   Future<void> _invite(Session session) async {
@@ -240,13 +282,41 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
         const SizedBox(height: 20),
         const SectionLabel('Account'),
         AppCard(
-          child: ListTile(
-            title: Text(session.user.displayName),
-            subtitle: Text(session.user.email),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(session.user.displayName),
+                subtitle: Text(session.user.email),
+              ),
+              if (!_verified) ...[
+                Text(
+                  'Please verify your email: tap the link we sent you. It lets '
+                  'you reset your password if you ever forget it.',
+                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                ),
+                Wrap(
+                  spacing: 4,
+                  children: [
+                    TextButton(onPressed: _resendVerification, child: const Text('Send again')),
+                    TextButton(onPressed: _checkVerified, child: const Text("I've verified it")),
+                  ],
+                ),
+              ],
+            ],
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
+        OutlinedButton(onPressed: _changePassword, child: const Text('Change password')),
+        const SizedBox(height: 8),
         OutlinedButton(onPressed: _signOut, child: const Text('Sign out')),
+        const SizedBox(height: 24),
+        TextButton(
+          onPressed: _busy ? null : () => _deleteAccount(session),
+          style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
+          child: const Text('Delete account'),
+        ),
       ],
     );
   }
@@ -403,6 +473,163 @@ class _JoinDialogState extends State<_JoinDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         TextButton(onPressed: () => Navigator.pop(context, _c.text), child: const Text('Next')),
+      ],
+    );
+  }
+}
+
+class _ChangePasswordDialog extends ConsumerStatefulWidget {
+  const _ChangePasswordDialog();
+
+  @override
+  ConsumerState<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
+  final _current = TextEditingController();
+  final _next = TextEditingController();
+  String? _error;
+  var _saving = false;
+
+  @override
+  void dispose() {
+    _current.dispose();
+    _next.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_next.text.length < 8) {
+      setState(() => _error = 'The new password needs at least 8 characters.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref.read(accountServiceProvider).changePassword(current: _current.text, next: _next.text);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = e is AccountFailure ? e.message : friendlyError(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Change password'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _current,
+            obscureText: true,
+            autofocus: true,
+            autofillHints: const [AutofillHints.password],
+            decoration: const InputDecoration(labelText: 'Current password'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _next,
+            obscureText: true,
+            autofillHints: const [AutofillHints.newPassword],
+            decoration: InputDecoration(labelText: 'New password', errorText: _error),
+            onSubmitted: (_) => _save(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Saving…' : 'Save')),
+      ],
+    );
+  }
+}
+
+class _DeleteAccountDialog extends ConsumerStatefulWidget {
+  const _DeleteAccountDialog({required this.consequences});
+
+  final String consequences;
+
+  @override
+  ConsumerState<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends ConsumerState<_DeleteAccountDialog> {
+  final _password = TextEditingController();
+  String? _error;
+  var _deleting = false;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    setState(() {
+      _deleting = true;
+      _error = null;
+    });
+    try {
+      await ref.read(accountServiceProvider).deleteAccount(_password.text);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _deleting = false;
+          _error = e is AccountFailure ? e.message : friendlyError(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final error = Theme.of(context).colorScheme.error;
+    return AlertDialog(
+      title: const Text('Delete your account?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.consequences),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _password,
+            obscureText: true,
+            autofillHints: const [AutofillHints.password],
+            decoration: InputDecoration(
+              labelText: 'Your password, to confirm',
+              errorText: _error,
+            ),
+            onSubmitted: (_) => _delete(),
+          ),
+          if (_deleting) ...[
+            const SizedBox(height: 12),
+            const Text('Deleting… this can take a minute.'),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _deleting ? null : () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: _deleting ? null : _delete,
+          style: TextButton.styleFrom(foregroundColor: error),
+          child: const Text('Delete account'),
+        ),
       ],
     );
   }
