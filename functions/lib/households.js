@@ -38,7 +38,7 @@ function newHouseholdFor(tx, db, uid, name) {
     ownerUid: uid,
     memberUids: [uid],
     memberNames: { [uid]: name },
-    weekStartsOn: 7,
+    weekStartsOn: 1, // Monday
     mealTypes: ['breakfast', 'lunch', 'dinner', 'snack'],
     createdAt: FieldValue.serverTimestamp(),
   });

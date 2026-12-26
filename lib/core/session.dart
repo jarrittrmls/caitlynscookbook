@@ -115,6 +115,10 @@ class SessionRepository {
   Future<void> setMealTypes(String householdId, List<String> mealTypes) =>
       _householdDoc(householdId).update({'mealTypes': mealTypes});
 
+  /// [day] is DateTime.monday (1) or DateTime.sunday (7).
+  Future<void> setWeekStartsOn(String householdId, int day) =>
+      _householdDoc(householdId).update({'weekStartsOn': day});
+
   Future<Household?> _tryLoadHousehold(String id, String uid) async {
     try {
       final snap = await _householdDoc(id).get();

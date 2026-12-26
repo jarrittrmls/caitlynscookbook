@@ -9,7 +9,7 @@ class Household {
     required this.ownerUid,
     required this.memberUids,
     this.memberNames = const {},
-    this.weekStartsOn = DateTime.sunday,
+    this.weekStartsOn = DateTime.monday,
     this.mealTypes = MealType.values,
     this.staples = const [],
     this.aisleOverrides = const {},
@@ -29,7 +29,7 @@ class Household {
         for (final e in names.entries)
           if (e.value is String) e.key: e.value as String,
       },
-      weekStartsOn: readInt(j, 'weekStartsOn') ?? DateTime.sunday,
+      weekStartsOn: readInt(j, 'weekStartsOn') ?? DateTime.monday,
       mealTypes: enabled.isEmpty
           ? MealType.values
           : [

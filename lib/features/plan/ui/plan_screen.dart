@@ -37,7 +37,8 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
   Widget _buildWeek(BuildContext context, Session session) {
     final household = session.household;
     final thisWeek = weekStartFor(DateTime.now(), household.weekStartsOn);
-    final start = _weekStart ?? thisWeek;
+    // Re-aligned in case the household changed which day weeks start on.
+    final start = weekStartFor(_weekStart ?? thisWeek, household.weekStartsOn);
     final weekKey = keyOf(start);
     final week = ref.watch(planWeekProvider(weekKey));
     final notifier = ref.read(planWeekProvider(weekKey).notifier);
@@ -61,11 +62,20 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
               if (v == 'shop') _addWeekToList(session, weekKey);
               if (v == 'copy') _copyLastWeek(notifier);
               if (v == 'slots') _editSlots(session);
+              if (v == 'weekStart') _toggleWeekStart(session);
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'shop', child: Text('Add week to shopping list')),
-              PopupMenuItem(value: 'copy', child: Text('Copy last week')),
-              PopupMenuItem(value: 'slots', child: Text('Meal slots')),
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'shop', child: Text('Add week to shopping list')),
+              const PopupMenuItem(value: 'copy', child: Text('Copy last week')),
+              const PopupMenuItem(value: 'slots', child: Text('Meal slots')),
+              PopupMenuItem(
+                value: 'weekStart',
+                child: Text(
+                  household.weekStartsOn == DateTime.monday
+                      ? 'Start weeks on Sunday'
+                      : 'Start weeks on Monday',
+                ),
+              ),
             ],
           ),
         ],
@@ -220,6 +230,21 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         context,
         n == 0 ? 'Last week had nothing planned.' : 'Copied $n meal${n == 1 ? '' : 's'} from last week.',
       );
+    } catch (e) {
+      if (mounted) showMessage(context, friendlyError(e));
+    }
+  }
+
+  /// Switches the household's weeks between Monday–Sunday and Sunday–Saturday.
+  Future<void> _toggleWeekStart(Session session) async {
+    final next = session.household.weekStartsOn == DateTime.monday
+        ? DateTime.sunday
+        : DateTime.monday;
+    try {
+      await ref
+          .read(sessionRepositoryProvider)
+          .setWeekStartsOn(session.householdId, next);
+      ref.invalidate(sessionProvider);
     } catch (e) {
       if (mounted) showMessage(context, friendlyError(e));
     }

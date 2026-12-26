@@ -115,7 +115,7 @@ class PlanWeekNotifier extends AsyncNotifier<List<PlanEntry>> {
     }
     if (!_inThisWeek(date)) {
       final session = await ref.read(sessionProvider.future);
-      final startsOn = session?.household.weekStartsOn ?? DateTime.sunday;
+      final startsOn = session?.household.weekStartsOn ?? DateTime.monday;
       ref.invalidate(planWeekProvider(keyOf(weekStartFor(parseDateKey(date), startsOn))));
     }
   }

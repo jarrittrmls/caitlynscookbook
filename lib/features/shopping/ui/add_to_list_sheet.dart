@@ -16,7 +16,7 @@ import '../domain/merge.dart';
 Future<int?> showAddToListSheet(
   BuildContext context, {
   String? weekStart,
-  int weekStartsOn = DateTime.sunday,
+  int weekStartsOn = DateTime.monday,
   MealToShop? meal,
 }) {
   assert(weekStart != null || meal != null);
